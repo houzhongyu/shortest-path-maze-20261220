@@ -17,6 +17,60 @@ def has_open_neighbor(buf, idx, row, col, rows, cols, step):
     return False
 
 
+def walk_corridor(grid, start_pos, exit_pos, step):
+    pad = b'#' * step
+    buf = bytearray(pad)
+    buf += grid
+    buf += pad
+    s0 = start_pos + step
+    e0 = exit_pos + step
+    buf[s0] = 1
+    buf[e0] = 2
+    fa = [s0]
+    fb = [e0]
+    ta = 1
+    tb = 2
+    d = 0
+    while fa and fb:
+        if len(fa) > len(fb):
+            fa, fb = fb, fa
+            ta, tb = tb, ta
+        d += 1
+        nf = []
+        nf_add = nf.append
+        for u in fa:
+            v = u - 1
+            c = buf[v]
+            if c == 46:
+                buf[v] = ta
+                nf_add(v)
+            elif c == tb:
+                return d
+            v = u + 1
+            c = buf[v]
+            if c == 46:
+                buf[v] = ta
+                nf_add(v)
+            elif c == tb:
+                return d
+            v = u - step
+            c = buf[v]
+            if c == 46:
+                buf[v] = ta
+                nf_add(v)
+            elif c == tb:
+                return d
+            v = u + step
+            c = buf[v]
+            if c == 46:
+                buf[v] = ta
+                nf_add(v)
+            elif c == tb:
+                return d
+        fa = nf
+    return -1
+
+
 def solve_maze(blob):
     first_nl = blob.find(10)
     rows, cols = map(int, blob[:first_nl].split())
@@ -34,6 +88,8 @@ def solve_maze(blob):
         return -1
     if not has_open_neighbor(grid, exit_pos, er, ec, rows, cols, step):
         return -1
+    if rows <= 2 or cols <= 2:
+        return walk_corridor(grid, start_pos, exit_pos, step)
 
     s_bit = 1 << (body_len - 1 - start_pos)
     e_bit = 1 << (body_len - 1 - exit_pos)
@@ -51,6 +107,8 @@ def solve_maze(blob):
             return -1
         unseen ^= nxt
         front_a, front_b = front_b, nxt
+        if depth == 32 and (front_a.bit_count() + front_b.bit_count()) <= 8:
+            return walk_corridor(grid, start_pos, exit_pos, step)
     return -1
 
 
